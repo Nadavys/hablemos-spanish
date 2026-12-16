@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Route } from "./+types/home";
+import { LearnerBubble, TutorBubble } from "~/components/Bubbles";
+import { Composer } from "~/components/Composer";
+import { HintSheet } from "~/components/HintSheet";
+import { RecapView } from "~/components/RecapView";
+import { SettingsSheet } from "~/components/SettingsSheet";
+import { TopicPicker } from "~/components/TopicPicker";
+import { findChatModel, findTopic, type TopicId } from "~/lib/domain";
+import { useSettings } from "~/lib/settings";
+import { speak, stopSpeaking } from "~/lib/speech";
+import { usePractice } from "~/lib/usePractice";
+
+export function meta(_: Route.MetaArgs) {
+	return [{ title: "Hablemos · Spanish practice" }];
+}
+
+export function loader({ context }: Route.LoaderArgs) {
+	const env = context.cloudflare.env;
+	const cap = Number(env.SESSION_TOKEN_CAP);
+	return {
+		tokenCap: Number.isFinite(cap) && cap > 0 ? cap : 60000,
+		defaultModel: env.CHAT_MODEL,
+		transcribeModel: env.TRANSCRIBE_MODEL,
+	};
+}
+
+export default function Home({ loaderData }: Route.ComponentProps) {
+	const [settings, updateSettings] = useSettings();
+	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [hintRequest, setHintRequest] = useState<{ word: string; sentence: string } | null>(null);
+	const settingsRef = useRef(settings);
+	settingsRef.current = settings;
+
+	const say = useCallback((text: string) => speak(text, settingsRef.current), []);
+	const practice = usePractice({
+		tokenCap: loaderData.tokenCap,
+		// A saved choice that has since left the list falls back to the default.
+		model: findChatModel(settings.chatModel)?.id ?? null,
+	});
+	const { session } = practice;
+
+	const startTopic = (id: TopicId) => {
+		stopSpeaking();
+		practice.start(id);
+	};
+
+	const endSession = () => {
+		stopSpeaking();
+		practice.reset();
+	};
+
+	// Keep the newest turn in view.
+	const bottom = useRef<HTMLDivElement>(null);
+	const turnCount = session?.turns.length ?? 0;
+	useEffect(() => {
+		bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+	}, [turnCount, practice.busy]);
+
+	const settingsSheet = (
+		<SettingsSheet
+			open={settingsOpen}
+			settings={settings}
+			update={updateSettings}
+			defaultModel={loaderData.defaultModel}
+			transcribeModel={loaderData.transcribeModel}
+			onClose={() => setSettingsOpen(false)}
+		/>
+	);
+
+	// The server renders the topic picker; a Session saved in this tab replaces it after hydration.
+	if (!session) {
+		return (
+			<main className="min-h-dvh">
+				<TopicPicker onPick={startTopic} onSettings={() => setSettingsOpen(true)} />
+				{settingsSheet}
+			</main>
+		);
+	}
+
+	if (session.recap) {
+		return (
+			<main className="min-h-dvh">
+				<RecapView session={session} onNext={(id) => startTopic(id)} />
+				<div className="mx-auto max-w-md px-5 pb-10">
+					<button type="button" onClick={endSession} className="text-sm text-stone-500 underline">
+						Choose a different topic
+					</button>
+				</div>
+			</main>
+		);
+	}
+
+	const topic = findTopic(session.topicId);
+	const learnerTurns = session.turns.filter((t) => t.role === "learner").length;
+	const usedPct = Math.min(100, Math.round((session.tokensUsed / loaderData.tokenCap) * 100));
+	const lastIsLearner = session.turns.at(-1)?.role === "learner";
+	const needsRetry = !!practice.error && !practice.busy && (lastIsLearner || turnCount === 0);
+
+	return (
+		<main className="flex h-dvh flex-col">
+			<header className="border-b border-stone-200 px-4 py-2.5 dark:border-stone-800">
+				<div className="mx-auto flex max-w-md items-center justify-between gap-3">
+					<div className="min-w-0">
+						<p className="truncate font-semibold">{topic?.es}</p>
+						<div className="mt-1 flex items-center gap-2" title={`${session.tokensUsed} tokens used`}>
+							<div className="h-1 w-12 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
+								<div
+									className={`h-full ${usedPct >= 90 ? "bg-red-500" : "bg-emerald-500"}`}
+									style={{ width: `${usedPct}%` }}
+								/>
+							</div>
+							<span className="text-xs text-stone-500">{usedPct}% of budget</span>
+						</div>
+					</div>
+					<div className="flex shrink-0 gap-1">
+						<button
+							type="button"
+							onClick={() => setSettingsOpen(true)}
+							aria-label="Settings"
+							className="h-9 w-9 rounded-full text-lg text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
+						>
+							⚙︎
+						</button>
+						<button
+							type="button"
+							onClick={endSession}
+							title="Quit now, without a recap"
+							className="h-9 rounded-full border border-stone-300 px-3 text-sm font-medium dark:border-stone-700"
+						>
+							Salir
+						</button>
+						{learnerTurns > 0 && (
+							<button
+								type="button"
+								onClick={() => void practice.finish()}
+								disabled={practice.busy !== null}
+								title="Finish and get a recap"
+								className="h-9 rounded-full bg-stone-900 px-3 text-sm font-medium text-white disabled:opacity-40 dark:bg-stone-100 dark:text-stone-900"
+							>
+								Terminar
+							</button>
+						)}
+					</div>
+				</div>
+			</header>
+
+			<div className="flex-1 overflow-y-auto px-4 py-4">
+				<div className="mx-auto flex max-w-md flex-col gap-4">
+					{session.turns.map((turn) =>
+						turn.role === "tutor" ? (
+							<TutorBubble
+								key={turn.id}
+								turn={turn}
+								onPlay={() => say(turn.text)}
+								onWord={(word, sentence) => setHintRequest({ word, sentence })}
+							/>
+						) : (
+							<LearnerBubble key={turn.id} turn={turn} />
+						),
+					)}
+					{practice.busy === "tutor" && (
+						<p className="self-start px-2 text-sm text-stone-500 animate-pulse">Lucía está escribiendo…</p>
+					)}
+					{practice.busy === "recap" && (
+						<p className="self-center text-sm text-stone-500 animate-pulse">Preparing your recap…</p>
+					)}
+					{practice.error && (
+						<div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+							<p>{practice.error}</p>
+							{needsRetry && (
+								<button type="button" onClick={practice.retry} className="mt-2 font-semibold underline">
+									Try again
+								</button>
+							)}
+						</div>
+					)}
+					{practice.capReached && (
+						<p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+							This session has used its token budget. Tap “Terminar” for your recap.
+						</p>
+					)}
+					<div ref={bottom} />
+				</div>
+			</div>
+
+			<Composer
+				disabled={practice.busy !== null || practice.capReached || turnCount === 0}
+				onSend={practice.send}
+				onTokens={practice.addTokens}
+			/>
+
+			<HintSheet
+				request={hintRequest}
+				getHint={practice.getHint}
+				onSpeak={say}
+				onClose={() => setHintRequest(null)}
+			/>
+			{settingsSheet}
+		</main>
+	);
+}

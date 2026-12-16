@@ -1,0 +1,46 @@
+{
+  "name": "spanish-speaker",
+  "private": true,
+  "description": "Spanish conversation practice",
+  "type": "module",
+  "scripts": {
+    "build": "react-router build",
+    "check": "tsc && react-router build && wrangler deploy --dry-run",
+    "deploy": "npm run build && wrangler deploy",
+    "dev": "react-router dev",
+    "preview": "npm run build && vite preview",
+    "typecheck": "wrangler types && react-router typegen && tsc -b",
+    "dev:phone": "LAN_HTTPS=1 react-router dev",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "cf-typegen": "wrangler types && react-router typegen"
+  },
+  "dependencies": {
+    "isbot": "5.1.32",
+    "react": "19.2.1",
+    "react-dom": "19.2.1",
+    "react-router": "7.18.5"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.52.1",
+    "@react-router/dev": "7.18.5",
+    "@tailwindcss/vite": "4.1.17",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3",
+    "vite": "^7.0.0",
+    "vite-tsconfig-paths": "5.1.4",
+    "vitest": "^5.1.2",
+    "wrangler": "4.136.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20260811.1": true,
+    "workerd@1.20260921.1": true,
+    "fsevents@2.3.3": true
+  }
+}

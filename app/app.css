@@ -1,0 +1,17 @@
+@import "tailwindcss" source(".");
+
+@theme {
+	--font-sans:
+		ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif, "Apple Color Emoji",
+		"Segoe UI Emoji";
+}
+
+html,
+body {
+	@apply bg-white text-stone-900 dark:bg-stone-950 dark:text-stone-100;
+	-webkit-tap-highlight-color: transparent;
+
+	@media (prefers-color-scheme: dark) {
+		color-scheme: dark;
+	}
+}

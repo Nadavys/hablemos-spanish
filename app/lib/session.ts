@@ -1,0 +1,79 @@
+import type { ErrorNote, Hint, HistoryItem, Recap, TopicId } from "./domain";
+
+export type Turn =
+	| { id: string; role: "tutor"; text: string; gloss: string }
+	| {
+			id: string;
+			role: "learner";
+			text: string;
+			input: "voice" | "text";
+			/** Filled in when the tutor's reply to this turn arrives. */
+			recast: string;
+			errors: ErrorNote[];
+	  };
+
+/** One practice Session. Lives only in the browser tab (React state, mirrored to sessionStorage). */
+export interface Session {
+	version: 1;
+	topicId: TopicId;
+	turns: Turn[];
+	hints: Hint[];
+	tokensUsed: number;
+	recap: Recap | null;
+}
+
+const STORAGE_KEY = "spanish-speaker:session";
+
+export function newSession(topicId: TopicId): Session {
+	return { version: 1, topicId, turns: [], hints: [], tokensUsed: 0, recap: null };
+}
+
+export function toHistory(session: Session): HistoryItem[] {
+	return session.turns.map((t) => ({ role: t.role, text: t.text }));
+}
+
+export function allErrors(session: Session): ErrorNote[] {
+	return session.turns.flatMap((t) => (t.role === "learner" ? t.errors : []));
+}
+
+export function loadSession(): Session | null {
+	try {
+		const raw = sessionStorage.getItem(STORAGE_KEY);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw) as Session;
+		return parsed?.version === 1 && Array.isArray(parsed.turns) ? parsed : null;
+	} catch {
+		return null;
+	}
+}
+
+export function saveSession(session: Session | null): void {
+	try {
+		if (session) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+		else sessionStorage.removeItem(STORAGE_KEY);
+	} catch {
+		// Storage full or disabled: the session still works, it just won't survive a reload.
+	}
+}
+
+export function newId(): string {
+	return crypto.randomUUID();
+}
+
+export function recapAsText(session: Session, topicName: string, nextTopicName: string): string {
+	const r = session.recap;
+	if (!r) return "";
+	const lines = [`Spanish practice: ${topicName}`, "", r.summary, ""];
+	if (r.newWords.length) {
+		lines.push("New words:", ...r.newWords.map((w) => `- ${w.es}: ${w.en}`), "");
+	}
+	if (r.mistakes.length) {
+		lines.push(
+			"Mistakes to work on:",
+			...r.mistakes.map((m) => `- ${m.pattern} (${m.example}). Tip: ${m.tip}`),
+			"",
+		);
+	}
+	lines.push(`Next topic: ${nextTopicName}. ${r.nextTopicReason}`);
+	return lines.join("\n");
+}
