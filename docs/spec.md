@@ -4,7 +4,7 @@ Status: v1 built. Terms are defined in [GLOSSARY.md](../GLOSSARY.md); the reason
 
 ## Goal
 
-The **Learner** picks a **Topic**, and the **Tutor** talks with them in Spanish at B1, as a patient native speaker would. The Learner answers by voice or by typing. A **Gloss**, **Hints** and **Recasts** help along the way, and a **Recap** closes each **Session**.
+The **Learner** picks a **Topic**, and the **Tutor** talks with them in Spanish at their **Level**, as a patient native speaker would. The Learner answers by voice or by typing. A **Gloss**, **Hints** and **Recasts** help along the way, and a **Recap** closes each **Session**.
 
 ## Decisions
 
@@ -14,7 +14,7 @@ The **Learner** picks a **Topic**, and the **Tutor** talks with them in Spanish 
 | Platform | Phone browser first; desktop gets the same layout, wider. |
 | Stack | React Router v7 (framework mode, server rendering) on Cloudflare Workers, strict TypeScript (ADR 0002). |
 | Storage | None. A **Session** lives in React state, mirrored to `sessionStorage` so it survives an iOS tab reload, and disappears when the tab closes. Voice settings are kept in `localStorage`. |
-| Level | B1 only. |
+| Level and reply length | A1 to C1 (default B1), and short, medium or long replies. Steppers above the text box change both mid-Conversation, from the next Tutor turn. Kept in `localStorage`. |
 | Input | Voice first: tap to talk, tap to stop. The transcript lands in the text box for editing, then the Learner sends it. Typing always works. |
 | LLM | OpenRouter, key held in the Worker only. Models are config values (`CHAT_MODEL`, `TRANSCRIBE_MODEL` in `wrangler.json`). The Learner can pick another chat model in the settings, from a fixed list in `domain.ts`. |
 | Speech to text | An audio-capable model through OpenRouter (default Gemini 3.5 Flash Lite). The browser converts recordings to 16 kHz WAV, so iOS mp4 and Chrome webm both work. Audio is never stored. |
@@ -42,5 +42,5 @@ The **Learner** picks a **Topic**, and the **Tutor** talks with them in Spanish 
 - Correction modes (a note after each turn, or Recap only).
 - Pronunciation feedback.
 - **Scenarios** (goal-based roleplay).
-- More Levels; automatic end-of-speech detection.
+- Automatic end-of-speech detection.
 - A model bake-off: fixed test conversations plus a rubric (natural Spanish, correct corrections, correct Gloss, right Level), rerun whenever the model or prompt changes. `npm run smoke` is the starting point.

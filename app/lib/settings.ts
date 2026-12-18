@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import type { TutorVoiceId } from "./domain";
+import { DEFAULT_LEVEL, DEFAULT_REPLY_LENGTH, type Level, type ReplyLength, type TutorVoiceId } from "./domain";
 
 /** Device preferences (not learner data), kept in localStorage. */
 export interface Settings {
 	/** Which of CHAT_MODELS to use. Null uses the server's default (CHAT_MODEL). */
 	chatModel: string | null;
+	level: Level;
+	replyLength: ReplyLength;
 	/** A Tutor voice, or "browser" for the device's built-in voices. */
 	voice: TutorVoiceId | "browser";
 	/** Which built-in voice to use, also when the Tutor voice fails. Null picks the best one. */
@@ -15,6 +17,8 @@ export interface Settings {
 const KEY = "spanish-speaker:settings";
 const DEFAULTS: Settings = {
 	chatModel: null,
+	level: DEFAULT_LEVEL,
+	replyLength: DEFAULT_REPLY_LENGTH,
 	voice: "aura-2-silvia-es",
 	voiceURI: null,
 	rate: 0.9,

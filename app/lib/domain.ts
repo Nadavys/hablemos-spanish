@@ -1,6 +1,22 @@
 // Shared domain types and constants. Used by both the browser and the Worker.
 
-export const LEVEL = "B1" as const;
+/** CEFR levels the Tutor can speak at, easiest first. */
+export const LEVELS = ["A1", "A2", "B1", "B2", "C1"] as const;
+export type Level = (typeof LEVELS)[number];
+export const DEFAULT_LEVEL: Level = "B1";
+
+/** How long the Tutor's replies are, shortest first. */
+export const REPLY_LENGTHS = ["short", "medium", "long"] as const;
+export type ReplyLength = (typeof REPLY_LENGTHS)[number];
+export const DEFAULT_REPLY_LENGTH: ReplyLength = "medium";
+
+export function findLevel(value: unknown): Level | undefined {
+	return LEVELS.find((l) => l === value);
+}
+
+export function findReplyLength(value: unknown): ReplyLength | undefined {
+	return REPLY_LENGTHS.find((l) => l === value);
+}
 
 export const TOPICS = [
 	{ id: "food", es: "Comida y restaurantes", en: "Food and restaurants" },

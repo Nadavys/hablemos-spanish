@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "~/lib/api";
 import { MAX_RECORDING_MS, Recorder, toWav } from "~/lib/recorder";
 import { stopSpeaking } from "~/lib/speech";
@@ -13,10 +13,13 @@ export function Composer({
 	disabled,
 	onSend,
 	onTokens,
+	controls,
 }: {
 	disabled: boolean;
 	onSend: (text: string, input: "voice" | "text") => void;
 	onTokens: (tokens: number) => void;
+	/** Shown above the text box. */
+	controls: ReactNode;
 }) {
 	const [text, setText] = useState("");
 	const [fromVoice, setFromVoice] = useState(false);
@@ -101,6 +104,7 @@ export function Composer({
 	return (
 		<div className="border-t border-stone-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-stone-800 dark:bg-stone-950/95">
 			<div className="mx-auto flex max-w-md flex-col gap-2">
+				{controls}
 				{error && (
 					<p role="alert" className="text-sm text-red-600">
 						{error}

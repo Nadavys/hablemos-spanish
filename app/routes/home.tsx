@@ -4,6 +4,7 @@ import { LearnerBubble, TutorBubble } from "~/components/Bubbles";
 import { Composer } from "~/components/Composer";
 import { HintSheet } from "~/components/HintSheet";
 import { RecapView } from "~/components/RecapView";
+import { ReplyControls } from "~/components/ReplyControls";
 import { SettingsSheet } from "~/components/SettingsSheet";
 import { TopicPicker } from "~/components/TopicPicker";
 import { findChatModel, findTopic, type TopicId } from "~/lib/domain";
@@ -37,6 +38,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 		tokenCap: loaderData.tokenCap,
 		// A saved choice that has since left the list falls back to the default.
 		model: findChatModel(settings.chatModel)?.id ?? null,
+		level: settings.level,
+		replyLength: settings.replyLength,
 	});
 	const { session } = practice;
 
@@ -57,6 +60,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 		bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
 	}, [turnCount, practice.busy]);
 
+	const replyControls = (
+		<ReplyControls level={settings.level} replyLength={settings.replyLength} update={updateSettings} />
+	);
+
 	const settingsSheet = (
 		<SettingsSheet
 			open={settingsOpen}
@@ -72,7 +79,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 	if (!session) {
 		return (
 			<main className="min-h-dvh">
-				<TopicPicker onPick={startTopic} onSettings={() => setSettingsOpen(true)} />
+				<TopicPicker
+					onPick={startTopic}
+					onSettings={() => setSettingsOpen(true)}
+					controls={replyControls}
+				/>
 				{settingsSheet}
 			</main>
 		);
@@ -188,6 +199,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				disabled={practice.busy !== null || practice.capReached || turnCount === 0}
 				onSend={practice.send}
 				onTokens={practice.addTokens}
+				controls={replyControls}
 			/>
 
 			<HintSheet

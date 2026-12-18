@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api } from "./api";
+import { api, type TutorOptions } from "./api";
 import type { Hint, TopicId } from "./domain";
 import {
 	allErrors,
@@ -15,10 +15,10 @@ import {
 type Busy = null | "tutor" | "recap";
 
 /** Session state machine: start, send learner turns, retry, hint, finish, reset. */
-export function usePractice(opts: { tokenCap: number; model: string | null }) {
+export function usePractice(opts: TutorOptions & { tokenCap: number }) {
 	// Read at request time, so a new choice applies from the next message.
-	const modelRef = useRef(opts.model);
-	modelRef.current = opts.model;
+	const optsRef = useRef<TutorOptions>(opts);
+	optsRef.current = opts;
 	const [session, setSession] = useState<Session | null>(null);
 	const [busy, setBusy] = useState<Busy>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export function usePractice(opts: { tokenCap: number; model: string | null }) {
 			setBusy("tutor");
 			setError(null);
 			try {
-				const { data, tokens } = await api.turn(modelRef.current, base.topicId, toHistory(base));
+				const { data, tokens } = await api.turn(optsRef.current, base.topicId, toHistory(base));
 				const current = sessionRef.current;
 				if (!current || epoch.current !== mine) return;
 				const turns = current.turns.map((t, i): Turn =>
@@ -117,7 +117,7 @@ export function usePractice(opts: { tokenCap: number; model: string | null }) {
 			const cached = sessionRef.current?.hints.find((h) => h.word.toLowerCase() === key);
 			if (cached) return cached;
 			const mine = epoch.current;
-			const { data, tokens } = await api.hint(modelRef.current, word, sentence);
+			const { data, tokens } = await api.hint(optsRef.current, word, sentence);
 			const current = sessionRef.current;
 			if (current && epoch.current === mine) {
 				commit({
@@ -139,7 +139,7 @@ export function usePractice(opts: { tokenCap: number; model: string | null }) {
 		setError(null);
 		try {
 			const { data, tokens } = await api.recap(
-				modelRef.current,
+				optsRef.current,
 				current.topicId,
 				toHistory(current),
 				allErrors(current),

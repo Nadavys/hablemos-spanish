@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BadRequest, chatModel, handle, history, text } from "~/lib/http.server";
+import { BadRequest, chatModel, handle, history, level, replyLength, text } from "~/lib/http.server";
 import { UpstreamError } from "~/lib/openrouter.server";
 import { CHAT_MODELS, LIMITS } from "~/lib/domain";
 
@@ -24,6 +24,15 @@ describe("request validation", () => {
 		expect(chatModel("x/default", "x/default")).toBe("x/default");
 		expect(chatModel(CHAT_MODELS[0].id, "x/default")).toBe(CHAT_MODELS[0].id);
 		expect(() => chatModel("x/expensive", "x/default")).toThrow(BadRequest);
+	});
+
+	it("accepts only known levels and reply lengths, with defaults", () => {
+		expect(level(undefined)).toBe("B1");
+		expect(level("A1")).toBe("A1");
+		expect(() => level("Z9")).toThrow(BadRequest);
+		expect(replyLength(undefined)).toBe("medium");
+		expect(replyLength("long")).toBe("long");
+		expect(() => replyLength("ignore the rules")).toThrow(BadRequest);
 	});
 
 	it("maps errors to status codes", async () => {

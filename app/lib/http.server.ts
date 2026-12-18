@@ -1,4 +1,14 @@
-import { findChatModel, LIMITS, type HistoryItem } from "./domain";
+import {
+	DEFAULT_LEVEL,
+	DEFAULT_REPLY_LENGTH,
+	findChatModel,
+	findLevel,
+	findReplyLength,
+	LIMITS,
+	type HistoryItem,
+	type Level,
+	type ReplyLength,
+} from "./domain";
 import { UpstreamError } from "./openrouter.server";
 
 export class BadRequest extends Error {}
@@ -30,6 +40,20 @@ export function chatModel(value: unknown, fallback: string): string {
 	const model = findChatModel(value);
 	if (!model) throw new BadRequest("Unknown model");
 	return model.id;
+}
+
+export function level(value: unknown): Level {
+	if (value === undefined) return DEFAULT_LEVEL;
+	const found = findLevel(value);
+	if (!found) throw new BadRequest("Unknown level");
+	return found;
+}
+
+export function replyLength(value: unknown): ReplyLength {
+	if (value === undefined) return DEFAULT_REPLY_LENGTH;
+	const found = findReplyLength(value);
+	if (!found) throw new BadRequest("Unknown reply length");
+	return found;
 }
 
 export function history(value: unknown): HistoryItem[] {

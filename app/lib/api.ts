@@ -1,4 +1,4 @@
-import type { Hint, HistoryItem, Recap, TopicId, TutorReply, WithUsage, ErrorNote } from "./domain";
+import type { Hint, HistoryItem, Level, Recap, ReplyLength, TopicId, TutorReply, WithUsage, ErrorNote } from "./domain";
 
 async function call<T>(path: string, init: RequestInit): Promise<WithUsage<T>> {
 	let res: Response;
@@ -22,23 +22,30 @@ function postJson<T>(path: string, payload: unknown) {
 	});
 }
 
+/** The Learner's current choices, sent with each request. */
+export interface TutorOptions {
+	model: string | null;
+	level: Level;
+	replyLength: ReplyLength;
+}
+
 export const api = {
-	turn: (model: string | null, topicId: TopicId, history: HistoryItem[]) =>
-		postJson<TutorReply>("/api/turn", { model, topicId, history }),
+	turn: ({ model, level, replyLength }: TutorOptions, topicId: TopicId, history: HistoryItem[]) =>
+		postJson<TutorReply>("/api/turn", { model, level, replyLength, topicId, history }),
 	transcribe: (wav: Blob) =>
 		call<{ transcript: string }>("/api/transcribe", {
 			method: "POST",
 			headers: { "Content-Type": "audio/wav" },
 			body: wav,
 		}),
-	hint: (model: string | null, word: string, sentence: string) =>
-		postJson<Hint>("/api/hint", { model, word, sentence }),
+	hint: ({ model, level }: TutorOptions, word: string, sentence: string) =>
+		postJson<Hint>("/api/hint", { model, level, word, sentence }),
 	recap: (
-		model: string | null,
+		{ model, level }: TutorOptions,
 		topicId: TopicId,
 		history: HistoryItem[],
 		errors: ErrorNote[],
 		hintWords: string[],
 	) =>
-		postJson<Recap>("/api/recap", { model, topicId, history, errors, hintWords }),
+		postJson<Recap>("/api/recap", { model, level, topicId, history, errors, hintWords }),
 };

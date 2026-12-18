@@ -1,14 +1,16 @@
-import { useState } from "react";
-import { customTopicId, LEVEL, MAX_TOPIC_CHARS, TOPICS, type TopicId } from "~/lib/domain";
+import { useState, type ReactNode } from "react";
+import { customTopicId, MAX_TOPIC_CHARS, TOPICS, type TopicId } from "~/lib/domain";
 
 export function TopicPicker({
 	onPick,
 	onSettings,
 	suggested,
+	controls,
 }: {
 	onPick: (id: TopicId) => void;
 	onSettings: () => void;
 	suggested?: TopicId;
+	controls: ReactNode;
 }) {
 	const [custom, setCustom] = useState("");
 	const customId = customTopicId(custom);
@@ -27,9 +29,10 @@ export function TopicPicker({
 					</button>
 				</div>
 				<p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-					Pick a topic or type your own. Level {LEVEL}.
+					Pick a topic or type your own.
 				</p>
 			</header>
+			{controls}
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();

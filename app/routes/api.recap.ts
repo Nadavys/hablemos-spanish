@@ -1,6 +1,6 @@
 import type { Route } from "./+types/api.recap";
 import { findTopic, type ErrorNote, type Recap, type WithUsage } from "~/lib/domain";
-import { BadRequest, chatModel, handle, history, readJson } from "~/lib/http.server";
+import { BadRequest, chatModel, handle, history, level, readJson } from "~/lib/http.server";
 import { chatJson } from "~/lib/openrouter.server";
 import { recapPrompt, recapSchema } from "~/lib/prompts.server";
 
@@ -26,7 +26,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 			messages: [
 				{
 					role: "user",
-					content: recapPrompt(topic, transcript, JSON.stringify(errors), hintWords),
+					content: recapPrompt(topic, transcript, JSON.stringify(errors), hintWords, level(body.level)),
 				},
 			],
 			schemaName: "recap",

@@ -23,8 +23,11 @@ The subject a **Session** is about, such as food or travel. Chosen from a list o
 _Avoid_: Theme, scenario (a **Scenario** is a different, later concept)
 
 **Level**:
-The CEFR level the **Tutor** speaks at. Fixed at B1 for now.
+The CEFR level the **Tutor** speaks at, from A1 to C1. The **Learner** can change it at any time.
 _Avoid_: Difficulty
+
+**Reply length**:
+How much the **Tutor** says in one **Turn**: short, medium or long. Independent of the **Level**.
 
 **Conversation**:
 The back-and-forth of **Turns** inside a **Session**, starting with a short **Warm-up**.

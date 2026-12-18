@@ -1,6 +1,6 @@
 import type { Route } from "./+types/api.turn";
 import { findTopic, type TutorReply, type WithUsage } from "~/lib/domain";
-import { BadRequest, chatModel, handle, history, readJson } from "~/lib/http.server";
+import { BadRequest, chatModel, handle, history, level, readJson, replyLength } from "~/lib/http.server";
 import { chatJson, type ChatMessage } from "~/lib/openrouter.server";
 import { OPENING_MESSAGE, TUTOR_SCHEMA, tutorSystemPrompt } from "~/lib/prompts.server";
 
@@ -17,7 +17,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		}
 
 		const messages: ChatMessage[] = [
-			{ role: "system", content: tutorSystemPrompt(topic) },
+			{ role: "system", content: tutorSystemPrompt(topic, level(body.level), replyLength(body.replyLength)) },
 			// Always first, so the conversation starts with a user message. Without it Gemini
 			// treats the Tutor's greeting as part of the Learner's first message.
 			{ role: "user", content: OPENING_MESSAGE },

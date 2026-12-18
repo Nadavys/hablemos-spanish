@@ -76,6 +76,17 @@ await step("learner asks in English, tutor stays in Spanish", async () => {
 	return `${ms}ms\n    ES: ${data.spanish}`;
 });
 
+await step("level and reply length change mid-conversation", async () => {
+	const h = [...history, { role: "learner", text: "Me gusta mucho cocinar. ¿Y a ti?" }];
+	const ask = (level, replyLength) => post("/api/turn", { topicId: "food", history: h, level, replyLength });
+	const easy = (await ask("A1", "short")).data.spanish;
+	const hard = (await ask("C1", "long")).data.spanish;
+	const words = (s) => s.split(/\s+/).length;
+	assert(words(easy) <= 25, `short reply has ${words(easy)} words: ${easy}`);
+	assert(words(hard) >= 45, `long reply has ${words(hard)} words: ${hard}`);
+	return `\n    A1 short (${words(easy)} words): ${easy}\n    C1 long (${words(hard)} words): ${hard}`;
+});
+
 await step("tutor voice", async () => {
 	const started = Date.now();
 	const res = await fetch(`${BASE}/api/speak`, {

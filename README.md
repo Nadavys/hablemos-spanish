@@ -1,6 +1,6 @@
 # Hablemos
 
-Practise speaking Spanish with Lucía, an AI conversation partner who talks like a patient native speaker at B1 level.
+Practise speaking Spanish with Lucía, an AI conversation partner who talks like a patient native speaker at your level.
 
 Pick a topic, answer by voice or by typing, and she keeps the conversation going. When you make a mistake, she repeats it back correctly and carries on.
 
@@ -8,6 +8,7 @@ Pick a topic, answer by voice or by typing, and she keeps the conversation going
 
 - **Talk about anything:** choose food, travel, work, weekend plans or hobbies, or type your own topic.
 - **Speak or type:** tap to record, check the transcript, then send it.
+- **Set the pace:** make Lucía easier or harder (A1 to C1), or her replies shorter or longer, in the middle of a conversation.
 - **Hear the reply:** tap play on any reply, with a choice of voices and speeds.
 - **Get help as you go:** show the English for a reply, or tap a single word for its meaning and an example.
 - **Learn from mistakes:** each one is shown corrected, with a short explanation.
