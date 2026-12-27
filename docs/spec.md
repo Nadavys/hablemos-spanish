@@ -19,7 +19,7 @@ The **Learner** picks a **Topic**, and the **Tutor** talks with them in Spanish 
 | LLM | OpenRouter, key held in the Worker only. Models are config values (`CHAT_MODEL`, `TRANSCRIBE_MODEL` in `wrangler.json`). The Learner can pick another chat model in the settings, from a fixed list in `domain.ts`. |
 | Speech to text | An audio-capable model through OpenRouter (default Gemini 3.5 Flash Lite). The browser converts recordings to 16 kHz WAV, so iOS mp4 and Chrome webm both work. Audio is never stored. |
 | Text to speech | Deepgram Aura 2 through OpenRouter, played as it arrives, only when the Learner taps play, with a voice picker and speed setting. The browser's built-in Spanish voices are the fallback, and can be picked instead. Billed per character and not counted in the **Session budget**. |
-| Corrections | **Recast** only, inside the Tutor's reply. Each Learner turn with a Mistake always shows its corrected form and **Mistakes** below it; the Recap groups them. |
+| Corrections | **Recast** only, inside the Tutor's reply. Each Learner turn with a Mistake always shows its corrected form, with its English in case the correction drifted from what the Learner meant, and **Mistakes** below it; the Recap groups them. |
 | Tutor behaviour | Spanish only, even if the Learner switches to English (it supplies the word and carries on). Short replies, usually ending in a question. Starts with a **Warm-up**. |
 | Gloss | Generated in the same call as each Tutor turn; hidden until tapped. Natural English. |
 | Hints | Tap any word in a Tutor turn; one small LLM call, cached for the Session. |

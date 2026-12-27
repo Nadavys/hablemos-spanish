@@ -86,6 +86,14 @@ await step("tutor recasts a learner mistake", async () => {
 		.join("; ")}`;
 });
 
+await step("corrected form comes with its English", async () => {
+	const h = [...history, { role: "learner", text: "Ayer compré jabón para poner en el bocadillo." }];
+	const { data, ms } = await post("/api/turn", { topicId: "food", history: h });
+	assert(data.recast && data.recastGloss, "expected a recast with its English");
+	assert(!/soap/i.test(data.recastGloss), `recast English still has the wrong word: ${data.recastGloss}`);
+	return `${ms}ms\n    recast: ${data.recast} (${data.recastGloss})`;
+});
+
 await step("learner asks in English, tutor stays in Spanish", async () => {
 	const h = [...history, { role: "learner", text: "how do you say deadline?" }];
 	const { data, ms } = await post("/api/turn", { topicId: "food", history: h });

@@ -101,6 +101,8 @@ export interface TutorReply {
 	gloss: string;
 	/** The learner's last turn, corrected. Empty when there was nothing to correct. */
 	recast: string;
+	/** The recast in English, so the learner can check the correction kept their meaning. Empty when recast is. */
+	recastGloss: string;
 	errors: ErrorNote[];
 }
 

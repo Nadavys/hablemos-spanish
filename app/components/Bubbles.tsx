@@ -69,6 +69,9 @@ export function LearnerBubble({ turn }: { turn: LearnerTurn }) {
 			{corrected && (
 				<div className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
 					{recast && <p className="font-medium">{recast}</p>}
+					{recast && turn.recastGloss && (
+						<p className="italic text-stone-500 dark:text-stone-400">{turn.recastGloss}</p>
+					)}
 					{turn.errors.length > 0 && (
 						<ul className={`flex flex-col gap-1 text-stone-600 dark:text-stone-300 ${recast ? "mt-2" : ""}`}>
 							{turn.errors.map((e, i) => (

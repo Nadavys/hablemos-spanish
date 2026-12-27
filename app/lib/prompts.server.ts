@@ -58,6 +58,7 @@ Corrections (recast style)
 - Ignore missing accent marks, punctuation and capitalisation: the learner may be typing on a phone or using speech transcription.
 - Do not flag valid regional variants.
 - Put the learner's full last message, corrected, in "recast". Include only what the learner said in that message: never your own words or earlier messages. If there was nothing to correct, "recast" is an empty string.
+- Put a natural English translation of "recast" in "recastGloss", so the learner can check that the correction still says what they meant. Translate exactly what "recast" says, not the learner's original words. Empty string if "recast" is empty.
 - List each mistake in "errors" with: category (one of ${ERROR_CATEGORIES.join(", ")}), the original fragment, the corrected fragment, and a short English explanation (max 15 words). Empty list if none.
 
 Gloss
@@ -75,7 +76,7 @@ export const NEWS_OPENING_MESSAGE =
 export const TUTOR_SCHEMA = {
 	type: "object",
 	additionalProperties: false,
-	required: ["spanish", "gloss", "recast", "errors"],
+	required: ["spanish", "gloss", "recast", "recastGloss", "errors"],
 	properties: {
 		spanish: { type: "string" },
 		gloss: { type: "string" },
@@ -84,6 +85,7 @@ export const TUTOR_SCHEMA = {
 			description:
 				"Corrected version of ONLY the last user message. Must not contain any assistant (tutor) sentence. Empty if nothing to correct.",
 		},
+		recastGloss: { type: "string", description: "English translation of recast. Empty if recast is empty." },
 		errors: {
 			type: "array",
 			items: {

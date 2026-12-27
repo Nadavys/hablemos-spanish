@@ -9,6 +9,8 @@ export type Turn =
 			input: "voice" | "text";
 			/** Filled in when the tutor's reply to this turn arrives. */
 			recast: string;
+			/** The recast in English. Missing in sessions saved before this existed. */
+			recastGloss?: string;
 			errors: ErrorNote[];
 	  };
 

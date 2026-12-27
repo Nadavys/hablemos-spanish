@@ -36,7 +36,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 			messages,
 			schemaName: "tutor_reply",
 			schema: TUTOR_SCHEMA,
-			maxTokens: 1200,
+			maxTokens: 3000, // room for a full-length learner turn, its recast and the translation
 		});
 		if (!data.spanish?.trim()) throw new BadRequest("The tutor returned an empty reply. Try again.");
 		return {
@@ -44,6 +44,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 				spanish: data.spanish.trim(),
 				gloss: data.gloss ?? "",
 				recast: turns.length === 0 ? "" : (data.recast ?? "").trim(),
+				recastGloss: turns.length === 0 || !data.recast?.trim() ? "" : (data.recastGloss ?? "").trim(),
 				errors: turns.length === 0 ? [] : (data.errors ?? []),
 			},
 			tokens,

@@ -51,7 +51,7 @@ export function usePractice(opts: TutorOptions & { tokenCap: number }) {
 				if (!current || epoch.current !== mine) return;
 				const turns = current.turns.map((t, i): Turn =>
 					i === current.turns.length - 1 && t.role === "learner"
-						? { ...t, recast: data.recast, errors: data.errors }
+						? { ...t, recast: data.recast, recastGloss: data.recastGloss, errors: data.errors }
 						: t,
 				);
 				turns.push({ id: newId(), role: "tutor", text: data.spanish, gloss: data.gloss });
