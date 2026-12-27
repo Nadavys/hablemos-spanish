@@ -1,7 +1,39 @@
 // Text-to-speech. The Tutor voice comes from /api/speak and plays as it arrives; the
 // browser's built-in voices are used when the learner picks one or the request fails.
 
+import { useSyncExternalStore } from "react";
 import type { Settings } from "./settings";
+
+// --- What is being spoken ---
+
+/** "loading" until sound comes out, and again if a slow network makes playback run dry. */
+export type SpeechPhase = "loading" | "playing";
+
+let current: { text: string; phase: SpeechPhase } | null = null;
+const listeners = new Set<() => void>();
+
+function setCurrent(next: typeof current): void {
+	current = next;
+	for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+}
+
+/** The phase of this text, or null when it isn't being spoken. */
+export function speechPhase(text: string): SpeechPhase | null {
+	return current?.text === text ? current.phase : null;
+}
+
+export function useSpeechPhase(text: string): SpeechPhase | null {
+	return useSyncExternalStore(
+		subscribe,
+		() => speechPhase(text),
+		() => null,
+	);
+}
 
 // --- Built-in voices ---
 
@@ -34,9 +66,23 @@ export function onVoicesChanged(cb: () => void): () => void {
 	return () => speechSynthesis.removeEventListener("voiceschanged", cb);
 }
 
+/** Kept so late events from a cancelled utterance can be told apart from the latest one's. */
+let utterance: SpeechSynthesisUtterance | null = null;
+
 function speakWithBrowser(text: string, opts: Settings): void {
-	if (typeof speechSynthesis === "undefined") return;
+	if (typeof speechSynthesis === "undefined") {
+		setCurrent(null);
+		return;
+	}
 	const u = new SpeechSynthesisUtterance(text);
+	utterance = u;
+	setCurrent({ text, phase: "loading" });
+	u.onstart = () => {
+		if (utterance === u) setCurrent({ text, phase: "playing" });
+	};
+	u.onend = u.onerror = () => {
+		if (utterance === u) setCurrent(null);
+	};
 	const voices = spanishVoices();
 	const voice = voices.find((v) => v.voiceURI === opts.voiceURI) ?? voices[0];
 	if (voice) u.voice = voice;
@@ -50,6 +96,8 @@ function speakWithBrowser(text: string, opts: Settings): void {
 /** One element for the whole page: iOS unlocks elements, not pages. */
 let player: HTMLAudioElement | null = null;
 let playerUnlocked = false;
+/** The text of the clip in the player, or null while it holds the unlocking silence. */
+let playerText: string | null = null;
 /** The request in progress. Aborted by the next speak() or stopSpeaking(). */
 let active: AbortController | null = null;
 
@@ -78,11 +126,26 @@ function silence(): string {
 }
 
 function getPlayer(): HTMLAudioElement {
-	player ??= new Audio();
-	return player;
+	if (player) return player;
+	const el = new Audio();
+	// Events arrive late, so check they still describe the player before trusting them.
+	const report = (phase: SpeechPhase) => () => {
+		if (playerText !== null && !el.paused) setCurrent({ text: playerText, phase });
+	};
+	el.addEventListener("playing", report("playing"));
+	el.addEventListener("waiting", report("loading"));
+	// Also covers pauses from outside the page, such as headphones or a phone call.
+	const stopped = () => {
+		if (el.paused && current?.text === playerText && current?.phase === "playing") setCurrent(null);
+	};
+	el.addEventListener("pause", stopped);
+	el.addEventListener("ended", stopped);
+	player = el;
+	return el;
 }
 
-function setSource(el: HTMLAudioElement, source: Blob | MediaSource, rate: number): void {
+function setSource(el: HTMLAudioElement, source: Blob | MediaSource, text: string, rate: number): void {
+	playerText = text;
 	if (el.src.startsWith("blob:")) URL.revokeObjectURL(el.src);
 	el.src = URL.createObjectURL(source);
 	el.defaultPlaybackRate = rate; // loading a new source resets playbackRate to this
@@ -101,7 +164,7 @@ async function speakWithTutorVoice(text: string, opts: Settings, signal: AbortSi
 	const key = `${opts.voice}|${text}`;
 	const cached = clips.get(key);
 	if (cached) {
-		setSource(el, cached, opts.rate);
+		setSource(el, cached, text, opts.rate);
 		await el.play();
 		return;
 	}
@@ -118,7 +181,7 @@ async function speakWithTutorVoice(text: string, opts: Settings, signal: AbortSi
 	if (typeof MediaSource !== "undefined" && MediaSource.isTypeSupported("audio/mpeg")) {
 		const media = new MediaSource();
 		const opened = once(media, "sourceopen", signal);
-		setSource(el, media, opts.rate);
+		setSource(el, media, text, opts.rate);
 		const playing = el.play();
 		playing.catch(() => {}); // awaited below; avoids an unhandled rejection if we throw first
 		await opened;
@@ -140,7 +203,7 @@ async function speakWithTutorVoice(text: string, opts: Settings, signal: AbortSi
 		// iPhone and Firefox can't play MP3 piece by piece, so wait for the whole clip.
 		clip = await res.blob();
 		signal.throwIfAborted();
-		setSource(el, clip, opts.rate);
+		setSource(el, clip, text, opts.rate);
 		await el.play();
 	}
 
@@ -163,6 +226,7 @@ function unlockSpeech(): void {
 		speechSynthesis.speak(u);
 	}
 	const el = getPlayer();
+	playerText = null;
 	el.src = silence();
 	el.play().then(
 		() => {
@@ -182,6 +246,7 @@ export function speak(text: string, opts: Settings): void {
 		speakWithBrowser(text, opts);
 		return;
 	}
+	setCurrent({ text, phase: "loading" });
 	unlockSpeech();
 	const request = new AbortController();
 	active = request;
@@ -193,9 +258,17 @@ export function speak(text: string, opts: Settings): void {
 	});
 }
 
+/** What a play button does: start this text, or stop it if it's already loading or playing. */
+export function toggleSpeech(text: string, opts: Settings): void {
+	if (speechPhase(text)) stopSpeaking();
+	else speak(text, opts);
+}
+
 export function stopSpeaking(): void {
+	utterance = null;
 	active?.abort();
 	active = null;
 	player?.pause();
 	if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+	setCurrent(null);
 }

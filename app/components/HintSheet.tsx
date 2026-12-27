@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Hint } from "~/lib/domain";
+import { SpeechStatus } from "./SpeechStatus";
 
 export function HintSheet({
 	request,
@@ -45,7 +46,10 @@ export function HintSheet({
 							onClick={() => onSpeak(request.word)}
 							className="text-2xl font-semibold"
 						>
-							{request.word} <span className="text-base opacity-50">▶︎</span>
+							{request.word}{" "}
+							<span className="text-base opacity-50">
+								<SpeechStatus text={request.word} />
+							</span>
 						</button>
 						<button type="button" onClick={onClose} className="text-sm text-stone-500">
 							Close
@@ -61,7 +65,10 @@ export function HintSheet({
 							<p className="text-lg">{hint.meaning}</p>
 							<div className="rounded-xl bg-stone-100 p-3 dark:bg-stone-800">
 								<button type="button" onClick={() => onSpeak(hint.example)} className="text-left">
-									{hint.example} <span className="opacity-50">▶︎</span>
+									{hint.example}{" "}
+									<span className="opacity-50">
+										<SpeechStatus text={hint.example} />
+									</span>
 								</button>
 								<p className="mt-1 text-sm italic text-stone-500 dark:text-stone-400">
 									{hint.exampleGloss}

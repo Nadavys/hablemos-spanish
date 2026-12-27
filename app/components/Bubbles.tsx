@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Turn } from "~/lib/session";
+import { SpeechStatus, useSpeechLabel } from "./SpeechStatus";
 
 type TutorTurn = Extract<Turn, { role: "tutor" }>;
 type LearnerTurn = Extract<Turn, { role: "learner" }>;
@@ -16,6 +17,7 @@ export function TutorBubble({
 	onWord: (word: string, sentence: string) => void;
 }) {
 	const [showGloss, setShowGloss] = useState(false);
+	const playLabel = useSpeechLabel(turn.text, "Play");
 	const parts = turn.text.split(WORD);
 
 	return (
@@ -41,8 +43,8 @@ export function TutorBubble({
 				<p className="mt-1 px-2 text-sm italic text-stone-500 dark:text-stone-400">{turn.gloss}</p>
 			)}
 			<div className="mt-1 flex gap-1 px-1">
-				<SmallButton onClick={onPlay} label="Play">
-					▶︎ Play
+				<SmallButton onClick={onPlay} label={playLabel}>
+					<SpeechStatus text={turn.text} idle="Play" />
 				</SmallButton>
 				<SmallButton onClick={() => setShowGloss((v) => !v)} label="Toggle English gloss">
 					{showGloss ? "Hide English" : "English"}
@@ -52,9 +54,10 @@ export function TutorBubble({
 	);
 }
 
-export function LearnerBubble({ turn }: { turn: LearnerTurn }) {
+export function LearnerBubble({ turn, onPlay }: { turn: LearnerTurn; onPlay: (text: string) => void }) {
 	const recast = turn.recast !== turn.text ? turn.recast : "";
 	const corrected = recast || turn.errors.length > 0;
+	const playLabel = useSpeechLabel(recast, "Play corrected sentence");
 
 	return (
 		<div className="max-w-[88%] self-end">
@@ -71,6 +74,13 @@ export function LearnerBubble({ turn }: { turn: LearnerTurn }) {
 					{recast && <p className="font-medium">{recast}</p>}
 					{recast && turn.recastGloss && (
 						<p className="italic text-stone-500 dark:text-stone-400">{turn.recastGloss}</p>
+					)}
+					{recast && (
+						<div className="-ml-2.5 mt-1">
+							<SmallButton onClick={() => onPlay(recast)} label={playLabel}>
+								<SpeechStatus text={recast} idle="Play" />
+							</SmallButton>
+						</div>
 					)}
 					{turn.errors.length > 0 && (
 						<ul className={`flex flex-col gap-1 text-stone-600 dark:text-stone-300 ${recast ? "mt-2" : ""}`}>

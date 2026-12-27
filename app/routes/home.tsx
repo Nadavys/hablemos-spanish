@@ -9,7 +9,7 @@ import { SettingsSheet } from "~/components/SettingsSheet";
 import { TopicPicker } from "~/components/TopicPicker";
 import { findChatModel, findTopic, NEWS_TOPIC, tutorName, type NewsStory, type TopicId } from "~/lib/domain";
 import { useSettings } from "~/lib/settings";
-import { speak, stopSpeaking } from "~/lib/speech";
+import { stopSpeaking, toggleSpeech } from "~/lib/speech";
 import { usePractice } from "~/lib/usePractice";
 
 export function meta(_: Route.MetaArgs) {
@@ -33,7 +33,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 	const settingsRef = useRef(settings);
 	settingsRef.current = settings;
 
-	const say = useCallback((text: string) => speak(text, settingsRef.current), []);
+	const say = useCallback((text: string) => toggleSpeech(text, settingsRef.current), []);
 	const practice = usePractice({
 		tokenCap: loaderData.tokenCap,
 		// A saved choice that has since left the list falls back to the default.
@@ -179,7 +179,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 								onWord={(word, sentence) => setHintRequest({ word, sentence })}
 							/>
 						) : (
-							<LearnerBubble key={turn.id} turn={turn} />
+							<LearnerBubble key={turn.id} turn={turn} onPlay={say} />
 						),
 					)}
 					{practice.busy === "tutor" && (

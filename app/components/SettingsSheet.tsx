@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { CHAT_MODELS, findChatModel, findTutorVoice, SPEECH_MODEL, TUTOR_VOICES } from "~/lib/domain";
 import type { Settings } from "~/lib/settings";
-import { onVoicesChanged, speak, spanishVoices } from "~/lib/speech";
+import { onVoicesChanged, spanishVoices, toggleSpeech } from "~/lib/speech";
+import { SpeechStatus } from "./SpeechStatus";
+
+const TEST_PHRASE = "Hola, ¿qué tal? Vamos a practicar un poco de español.";
 
 export function SettingsSheet({
 	open,
@@ -114,12 +117,10 @@ export function SettingsSheet({
 
 					<button
 						type="button"
-						onClick={() =>
-							speak("Hola, ¿qué tal? Vamos a practicar un poco de español.", settings)
-						}
+						onClick={() => toggleSpeech(TEST_PHRASE, settings)}
 						className="h-11 rounded-xl border border-stone-300 font-medium dark:border-stone-700"
 					>
-						▶︎ Test voice
+						<SpeechStatus text={TEST_PHRASE} idle="Test voice" />
 					</button>
 
 					<p className="text-xs text-stone-500">
