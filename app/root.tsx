@@ -12,9 +12,11 @@ import "./app.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="en">
+		<html lang="en" translate="no">
 			<head>
 				<meta charSet="utf-8" />
+				{/* The Spanish is the point: stop browsers offering to translate it. */}
+				<meta name="google" content="notranslate" />
 				<meta name="theme-color" content="#059669" />
 				<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 				<Meta />
