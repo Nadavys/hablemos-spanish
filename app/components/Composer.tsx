@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "~/lib/api";
 import { MAX_RECORDING_MS, Recorder, toWav } from "~/lib/recorder";
+import { loadDraft, saveDraft } from "~/lib/session";
 import { stopSpeaking } from "~/lib/speech";
 
 type MicState = "idle" | "recording" | "transcribing";
@@ -21,7 +22,7 @@ export function Composer({
 	/** Shown above the text box. */
 	controls: ReactNode;
 }) {
-	const [text, setText] = useState("");
+	const [text, setText] = useState(loadDraft);
 	const [fromVoice, setFromVoice] = useState(false);
 	const [mic, setMic] = useState<MicState>("idle");
 	const [elapsed, setElapsed] = useState(0);
@@ -36,6 +37,8 @@ export function Composer({
 		},
 		[],
 	);
+
+	useEffect(() => saveDraft(text), [text]);
 
 	async function startRecording() {
 		setError(null);

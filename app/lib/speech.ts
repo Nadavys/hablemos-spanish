@@ -2,6 +2,7 @@
 // browser's built-in voices are used when the learner picks one or the request fails.
 
 import { useSyncExternalStore } from "react";
+import { goToLogin } from "./api";
 import type { Settings } from "./settings";
 
 // --- What is being spoken ---
@@ -175,6 +176,11 @@ async function speakWithTutorVoice(text: string, opts: Settings, signal: AbortSi
 		body: JSON.stringify({ text, voice: opts.voice }),
 		signal,
 	});
+	if (res.status === 401) {
+		stopSpeaking();
+		goToLogin();
+		return;
+	}
 	if (!res.ok || !res.body) throw new Error(`Speech request failed (${res.status})`);
 
 	let clip: Blob;

@@ -10,6 +10,8 @@ const LOGOUT_PATH = "/auth/logout";
 const SESSION_COOKIE = "spanish_session";
 const OAUTH_COOKIE = "spanish_oauth";
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
+/** At most one new cookie a day per Learner. */
+const RENEW_AFTER_SECONDS = 24 * 60 * 60;
 const OAUTH_SECONDS = 10 * 60;
 const MIN_SECRET_LENGTH = 32;
 
@@ -58,6 +60,17 @@ export async function checkLogin(request: Request, env: Env): Promise<Response |
 		return redirect(LOGIN_PATH);
 	}
 	return Response.json({ error: "You're logged out. Reload the page to log in." }, { status: 401 });
+}
+
+/** Extends the login while the app is in use, so it only runs out after 30 days away. */
+export async function renewLogin(request: Request, env: Env, response: Response): Promise<Response> {
+	const session = await unsign(readCookie(request, SESSION_COOKIE), env.SESSION_SECRET);
+	if (session?.kind !== "session") return response;
+	if (session.exp - now() > SESSION_SECONDS - RENEW_AFTER_SECONDS) return response;
+	const cookie = await sign({ ...session, exp: now() + SESSION_SECONDS }, env.SESSION_SECRET);
+	const renewed = new Response(response.body, response);
+	renewed.headers.append("Set-Cookie", setCookie(new URL(request.url), SESSION_COOKIE, cookie, SESSION_SECONDS));
+	return renewed;
 }
 
 async function isLoggedIn(request: Request, env: Env, allowed: string[]): Promise<boolean> {

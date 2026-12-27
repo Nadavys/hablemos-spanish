@@ -1,5 +1,10 @@
 import type { Hint, HistoryItem, Level, NewsStory, Recap, ReplyLength, TopicId, TutorReply, WithUsage, ErrorNote } from "./domain";
 
+/** The login ran out. Retrying can't work, so log in again; the Session and draft are kept in this tab. */
+export function goToLogin(): void {
+	window.location.assign("/auth/login");
+}
+
 async function call<T>(path: string, init: RequestInit): Promise<WithUsage<T>> {
 	let res: Response;
 	try {
@@ -8,8 +13,7 @@ async function call<T>(path: string, init: RequestInit): Promise<WithUsage<T>> {
 		throw new Error("Network error. Check your connection and try again.");
 	}
 	if (res.status === 401) {
-		// The login ran out. Retrying can't work, so log in again; the Session is kept in sessionStorage.
-		window.location.assign("/auth/login");
+		goToLogin();
 		throw new Error("You're logged out. Taking you to the login page…");
 	}
 	const body = (await res.json().catch(() => null)) as (WithUsage<T> & { error?: string }) | null;

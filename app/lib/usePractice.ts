@@ -6,6 +6,7 @@ import {
 	loadSession,
 	newId,
 	newSession,
+	saveDraft,
 	saveSession,
 	toHistory,
 	type Session,
@@ -75,6 +76,7 @@ export function usePractice(opts: TutorOptions & { tokenCap: number }) {
 	const start = useCallback(
 		(topicId: TopicId, story?: NewsStory) => {
 			epoch.current++;
+			saveDraft(""); // a draft belongs to the Session it was written in
 			const s = newSession(topicId, story);
 			commit(s);
 			void requestTutor(s);

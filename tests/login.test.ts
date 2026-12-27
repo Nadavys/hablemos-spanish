@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { checkLogin, usesGoogleLogin } from "../workers/login";
+import { checkLogin, renewLogin, usesGoogleLogin } from "../workers/login";
 
 const ORIGIN = "http://localhost:5173";
 
@@ -106,6 +106,22 @@ describe("Google login", () => {
 		}
 		const { res } = await start();
 		expect(res.headers.getSetCookie().find((c) => c.startsWith("spanish_session=;"))).toContain("Max-Age=0");
+	});
+
+	it("renews a login that is over a day old, and only a valid one", async () => {
+		const { session } = await finish();
+		const renew = (cookie: string) => renewLogin(get("/", cookie), env(), new Response("ok"));
+		const day = 24 * 60 * 60 * 1000;
+		const t0 = Date.now();
+		expect((await renew(session)).headers.getSetCookie()).toEqual([]);
+		vi.useFakeTimers({ now: t0 + 2 * day });
+		const res = await renew(session);
+		expect(await res.text()).toBe("ok");
+		const renewed = cookieFrom(res, "spanish_session");
+		vi.setSystemTime(t0 + 31 * day);
+		expect(await checkLogin(get("/", renewed), env())).toBeNull();
+		expect((await renew(session)).headers.getSetCookie()).toEqual([]);
+		expect((await renew("spanish_session=broken")).headers.getSetCookie()).toEqual([]);
 	});
 
 	it("sends a stale callback home when already logged in", async () => {

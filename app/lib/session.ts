@@ -27,6 +27,7 @@ export interface Session {
 }
 
 const STORAGE_KEY = "spanish-speaker:session";
+const DRAFT_KEY = "spanish-speaker:draft";
 
 export function newSession(topicId: TopicId, story?: NewsStory): Session {
 	return { version: 1, topicId, story, turns: [], hints: [], tokensUsed: 0, recap: null };
@@ -57,6 +58,24 @@ export function saveSession(session: Session | null): void {
 		else sessionStorage.removeItem(STORAGE_KEY);
 	} catch {
 		// Storage full or disabled: the session still works, it just won't survive a reload.
+	}
+}
+
+/** The unsent message, kept so a reload or a new login doesn't lose it. */
+export function loadDraft(): string {
+	try {
+		return sessionStorage.getItem(DRAFT_KEY) ?? "";
+	} catch {
+		return "";
+	}
+}
+
+export function saveDraft(text: string): void {
+	try {
+		if (text) sessionStorage.setItem(DRAFT_KEY, text);
+		else sessionStorage.removeItem(DRAFT_KEY);
+	} catch {
+		// Same as saveSession: the draft just won't survive a reload.
 	}
 }
 

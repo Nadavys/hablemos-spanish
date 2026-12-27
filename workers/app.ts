@@ -1,6 +1,6 @@
 import { createRequestHandler } from "react-router";
 import { checkAccess } from "./access";
-import { checkLogin, usesGoogleLogin } from "./login";
+import { checkLogin, renewLogin, usesGoogleLogin } from "./login";
 
 declare module "react-router" {
 	export interface AppLoadContext {
@@ -29,8 +29,9 @@ export default {
 	async fetch(request, env, ctx) {
 		const denied = await checkGate(request, env);
 		if (denied) return denied;
-		return requestHandler(request, {
+		const response = await requestHandler(request, {
 			cloudflare: { env, ctx },
 		});
+		return usesGoogleLogin(env) ? renewLogin(request, env, response) : response;
 	},
 } satisfies ExportedHandler<Env>;
