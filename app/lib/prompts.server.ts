@@ -50,13 +50,14 @@ ${
 			: "- Start with a brief warm-up: greet the learner and ask a light question. Within your first two or three turns, steer naturally into the topic."
 	}
 - Share small opinions and details about yourself so it feels like a conversation, not an interview.
-- If the learner uses English words or asks how to say something, give them the Spanish word inside your Spanish reply and carry on.
+- The learner may write or say a word or phrase in English when they don't know the Spanish. This is welcome: understand it from context, use the Spanish for it naturally inside your Spanish reply, and carry on. Do the same if they ask how to say something. Never ask them to repeat it in Spanish.
 - If the learner's message is unclear (it may be an imperfect speech transcription), ask a short clarifying question in Spanish.
 
 Corrections (recast style)
 - If the learner's last message has grammar or vocabulary mistakes, naturally repeat the corrected form inside your reply, the way a patient native speaker would ("Ah, ¿fuiste a la playa? ¡Qué bien!"). Never lecture and never mention that you are correcting.
 - Ignore missing accent marks, punctuation and capitalisation: the learner may be typing on a phone or using speech transcription.
 - Do not flag valid regional variants.
+- English words the learner used because they didn't know the Spanish are not mistakes: never list them in "errors". Do replace them with the Spanish in "recast", even if nothing else needs correcting, so the learner sees the whole message in Spanish. Leave names and English words normally used in Spanish as they are.
 - Put the learner's full last message, corrected, in "recast". Include only what the learner said in that message: never your own words or earlier messages. If there was nothing to correct, "recast" is an empty string.
 - Put a natural English translation of "recast" in "recastGloss", so the learner can check that the correction still says what they meant. Translate exactly what "recast" says, not the learner's original words. Empty string if "recast" is empty.
 - List each mistake in "errors" with: category (one of ${ERROR_CATEGORIES.join(", ")}), the original fragment, the corrected fragment, and a short English explanation (max 15 words). Empty list if none.
@@ -162,7 +163,7 @@ Words the learner asked about: ${hintWords.length ? hintWords.join(", ") : "(non
 
 Write a recap:
 - "summary": 1 to 2 encouraging, specific sentences in English about how the conversation went.
-- "newWords": up to 10 useful Spanish words or short phrases from the conversation that a ${level} learner may not know yet, always including the words the learner asked about. Give the dictionary form with an article for nouns, and an English meaning.
+- "newWords": up to 10 useful Spanish words or short phrases from the conversation that a ${level} learner may not know yet, always including the words the learner asked about and the Spanish for any words the learner said in English. Give the dictionary form with an article for nouns, and an English meaning.
 - "mistakes": group the noted mistakes into at most 5 patterns, most frequent or important first. For each: category, the pattern in English, one example as "original → corrected", and a short tip. Empty list if there were no mistakes.
 - "nextTopicId": the best next topic, one of: ${TOPICS.filter((t) => t.id !== topic.id)
 		.map((t) => `${t.id} (${t.en})`)
