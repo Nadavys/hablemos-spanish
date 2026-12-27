@@ -1,4 +1,4 @@
-import type { Hint, HistoryItem, Level, Recap, ReplyLength, TopicId, TutorReply, WithUsage, ErrorNote } from "./domain";
+import type { Hint, HistoryItem, Level, NewsStory, Recap, ReplyLength, TopicId, TutorReply, WithUsage, ErrorNote } from "./domain";
 
 async function call<T>(path: string, init: RequestInit): Promise<WithUsage<T>> {
 	let res: Response;
@@ -30,8 +30,14 @@ export interface TutorOptions {
 }
 
 export const api = {
-	turn: ({ model, level, replyLength }: TutorOptions, topicId: TopicId, history: HistoryItem[]) =>
-		postJson<TutorReply>("/api/turn", { model, level, replyLength, topicId, history }),
+	news: () => call<NewsStory[]>("/api/news", {}),
+	turn: (
+		{ model, level, replyLength }: TutorOptions,
+		topicId: TopicId,
+		history: HistoryItem[],
+		story?: NewsStory,
+	) =>
+		postJson<TutorReply>("/api/turn", { model, level, replyLength, topicId, history, story }),
 	transcribe: (wav: Blob) =>
 		call<{ transcript: string }>("/api/transcribe", {
 			method: "POST",

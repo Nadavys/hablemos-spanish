@@ -7,7 +7,7 @@ import { RecapView } from "~/components/RecapView";
 import { ReplyControls } from "~/components/ReplyControls";
 import { SettingsSheet } from "~/components/SettingsSheet";
 import { TopicPicker } from "~/components/TopicPicker";
-import { findChatModel, findTopic, type TopicId } from "~/lib/domain";
+import { findChatModel, findTopic, NEWS_TOPIC, tutorName, type NewsStory, type TopicId } from "~/lib/domain";
 import { useSettings } from "~/lib/settings";
 import { speak, stopSpeaking } from "~/lib/speech";
 import { usePractice } from "~/lib/usePractice";
@@ -43,9 +43,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 	});
 	const { session } = practice;
 
-	const startTopic = (id: TopicId) => {
+	const startTopic = (id: TopicId, story?: NewsStory) => {
 		stopSpeaking();
-		practice.start(id);
+		practice.start(id, story);
 	};
 
 	const endSession = () => {
@@ -80,7 +80,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 		return (
 			<main className="min-h-dvh">
 				<TopicPicker
-					onPick={startTopic}
+					onPick={(id) => startTopic(id)}
+					onPickStory={(story) => startTopic(NEWS_TOPIC.id, story)}
 					onSettings={() => setSettingsOpen(true)}
 					controls={replyControls}
 				/>
@@ -158,6 +159,17 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
 			<div className="flex-1 overflow-y-auto px-4 py-4">
 				<div className="mx-auto flex max-w-md flex-col gap-4">
+					{session.story && (
+						<a
+							href={session.story.link}
+							target="_blank"
+							rel="noreferrer"
+							className="rounded-xl border border-stone-200 p-3 text-sm dark:border-stone-800"
+						>
+							<span className="block font-medium">{session.story.title}</span>
+							<span className="mt-1 block text-stone-500 dark:text-stone-400">Read it on BBC News Mundo ↗</span>
+						</a>
+					)}
 					{session.turns.map((turn) =>
 						turn.role === "tutor" ? (
 							<TutorBubble
@@ -171,7 +183,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 						),
 					)}
 					{practice.busy === "tutor" && (
-						<p className="self-start px-2 text-sm text-stone-500 animate-pulse">Lucía está escribiendo…</p>
+						<p className="self-start px-2 text-sm text-stone-500 animate-pulse">
+							{tutorName(session.topicId)} está escribiendo…
+						</p>
 					)}
 					{practice.busy === "recap" && (
 						<p className="self-center text-sm text-stone-500 animate-pulse">Preparing your recap…</p>

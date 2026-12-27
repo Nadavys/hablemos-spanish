@@ -44,7 +44,7 @@ export function SettingsSheet({
 					</div>
 
 					<label className="flex flex-col gap-1.5 text-sm">
-						<span className="text-stone-500">Lucía's AI model</span>
+						<span className="text-stone-500">Conversation AI model</span>
 						<select
 							value={findChatModel(settings.chatModel)?.id ?? defaultModel}
 							onChange={(e) =>

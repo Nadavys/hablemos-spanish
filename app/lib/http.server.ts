@@ -5,9 +5,12 @@ import {
 	findLevel,
 	findReplyLength,
 	LIMITS,
+	NEWS_TOPIC,
 	type HistoryItem,
 	type Level,
+	type NewsStory,
 	type ReplyLength,
+	type TopicId,
 } from "./domain";
 import { UpstreamError } from "./openrouter.server";
 
@@ -54,6 +57,17 @@ export function replyLength(value: unknown): ReplyLength {
 	const found = findReplyLength(value);
 	if (!found) throw new BadRequest("Unknown reply length");
 	return found;
+}
+
+/** The story a news Session is about. Other Topics have none. */
+export function newsStory(topicId: TopicId, value: unknown): NewsStory | undefined {
+	if (topicId !== NEWS_TOPIC.id) return undefined;
+	const story = value as Partial<NewsStory> | null | undefined;
+	return {
+		title: text(story?.title, "story.title"),
+		summary: text(story?.summary, "story.summary"),
+		link: text(story?.link, "story.link"),
+	};
 }
 
 export function history(value: unknown): HistoryItem[] {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type TutorOptions } from "./api";
-import type { Hint, TopicId } from "./domain";
+import type { Hint, NewsStory, TopicId } from "./domain";
 import {
 	allErrors,
 	loadSession,
@@ -46,7 +46,7 @@ export function usePractice(opts: TutorOptions & { tokenCap: number }) {
 			setBusy("tutor");
 			setError(null);
 			try {
-				const { data, tokens } = await api.turn(optsRef.current, base.topicId, toHistory(base));
+				const { data, tokens } = await api.turn(optsRef.current, base.topicId, toHistory(base), base.story);
 				const current = sessionRef.current;
 				if (!current || epoch.current !== mine) return;
 				const turns = current.turns.map((t, i): Turn =>
@@ -66,9 +66,9 @@ export function usePractice(opts: TutorOptions & { tokenCap: number }) {
 	);
 
 	const start = useCallback(
-		(topicId: TopicId) => {
+		(topicId: TopicId, story?: NewsStory) => {
 			epoch.current++;
-			const s = newSession(topicId);
+			const s = newSession(topicId, story);
 			commit(s);
 			void requestTutor(s);
 		},

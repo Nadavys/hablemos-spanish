@@ -27,13 +27,29 @@ export const TOPICS = [
 ] as const;
 
 export type PresetTopicId = (typeof TOPICS)[number]["id"];
-/** A preset Topic, or one the Learner typed, carried in the id itself. */
-export type TopicId = PresetTopicId | `custom:${string}`;
+/** A preset Topic, today's news, or one the Learner typed, carried in the id itself. */
+export type TopicId = PresetTopicId | "news" | `custom:${string}`;
 
 export interface Topic {
 	id: TopicId;
 	es: string;
 	en: string;
+}
+
+/** Separate from TOPICS because it also needs a NewsStory, so the Recap can't suggest it. */
+export const NEWS_TOPIC = { id: "news", es: "Las noticias de hoy", en: "Today's news" } as const satisfies Topic;
+
+/** One news story, as the feed gives it. All the Tutor knows about it. */
+export interface NewsStory {
+	title: string;
+	summary: string;
+	link: string;
+}
+
+export const NEWS_TUTOR_NAME = "Carmen";
+
+export function tutorName(topicId: TopicId): string {
+	return topicId === NEWS_TOPIC.id ? NEWS_TUTOR_NAME : "Lucía";
 }
 
 export const MAX_TOPIC_CHARS = 120;
@@ -45,6 +61,7 @@ export function customTopicId(input: string): TopicId | null {
 }
 
 export function findTopic(id: unknown): Topic | undefined {
+	if (id === NEWS_TOPIC.id) return NEWS_TOPIC;
 	const preset = TOPICS.find((t) => t.id === id);
 	if (preset || typeof id !== "string" || !id.startsWith("custom:")) return preset;
 	const customId = customTopicId(id.slice("custom:".length));

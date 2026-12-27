@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { customTopicId, MAX_TOPIC_CHARS, TOPICS, type TopicId } from "~/lib/domain";
+import { NewsPicker } from "~/components/NewsPicker";
+import { customTopicId, MAX_TOPIC_CHARS, TOPICS, type NewsStory, type TopicId } from "~/lib/domain";
 
 export function TopicPicker({
 	onPick,
+	onPickStory,
 	onSettings,
 	suggested,
 	controls,
 }: {
 	onPick: (id: TopicId) => void;
+	onPickStory: (story: NewsStory) => void;
 	onSettings: () => void;
 	suggested?: TopicId;
 	controls: ReactNode;
@@ -58,6 +61,7 @@ export function TopicPicker({
 					Empezar
 				</button>
 			</form>
+			<NewsPicker onPick={onPickStory} />
 			<ul className="flex flex-col gap-3">
 				{TOPICS.map((t) => (
 					<li key={t.id}>

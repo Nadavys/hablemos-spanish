@@ -7,6 +7,7 @@ Pick a topic, answer by voice or by typing, and she keeps the conversation going
 ## What it does
 
 - **Talk about anything:** choose food, travel, work, weekend plans or hobbies, or type your own topic.
+- **Discuss the news:** pick one of today's BBC News Mundo headlines and talk it over with Carmen, who tells you the story at your level.
 - **Speak or type:** tap to record, check the transcript, then send it.
 - **Set the pace:** make Lucía easier or harder (A1 to C1), or her replies shorter or longer, in the middle of a conversation.
 - **Hear the reply:** tap play on any reply, with a choice of voices and speeds.

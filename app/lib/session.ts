@@ -1,4 +1,4 @@
-import type { ErrorNote, Hint, HistoryItem, Recap, TopicId } from "./domain";
+import type { ErrorNote, Hint, HistoryItem, NewsStory, Recap, TopicId } from "./domain";
 
 export type Turn =
 	| { id: string; role: "tutor"; text: string; gloss: string }
@@ -16,6 +16,8 @@ export type Turn =
 export interface Session {
 	version: 1;
 	topicId: TopicId;
+	/** Only in a Session about the news. */
+	story?: NewsStory;
 	turns: Turn[];
 	hints: Hint[];
 	tokensUsed: number;
@@ -24,8 +26,8 @@ export interface Session {
 
 const STORAGE_KEY = "spanish-speaker:session";
 
-export function newSession(topicId: TopicId): Session {
-	return { version: 1, topicId, turns: [], hints: [], tokensUsed: 0, recap: null };
+export function newSession(topicId: TopicId, story?: NewsStory): Session {
+	return { version: 1, topicId, story, turns: [], hints: [], tokensUsed: 0, recap: null };
 }
 
 export function toHistory(session: Session): HistoryItem[] {

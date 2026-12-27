@@ -58,6 +58,22 @@ await step("tutor opens on a typed topic", async () => {
 	return `${ms}ms\n    ES: ${data.spanish}`;
 });
 
+await step("news tutor talks about a current headline", async () => {
+	const res = await fetch(`${BASE}/api/news`, { headers: AUTH });
+	assert(res.ok, `/api/news → ${res.status}`);
+	const story = (await res.json()).data[0];
+	const ask = (h) => post("/api/turn", { topicId: "news", story, history: h });
+	const opening = (await ask([])).data.spanish;
+	const more = (
+		await ask([
+			{ role: "tutor", text: opening },
+			{ role: "learner", text: "¿Quién escribió el artículo y qué pasó después?" },
+		])
+	).data.spanish;
+	assert(opening && more, "missing spanish");
+	return `\n    headline: ${story.title}\n    ES: ${opening}\n    asked for more: ${more}`;
+});
+
 await step("tutor recasts a learner mistake", async () => {
 	history.push({ role: "learner", text: "Ayer yo como una pizza muy bueno con mi amigos." });
 	const { data, ms } = await post("/api/turn", { topicId: "food", history });

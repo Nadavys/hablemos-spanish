@@ -9,7 +9,7 @@ The person practising Spanish. For now there is exactly one, allowed in by email
 _Avoid_: User, student, account
 
 **Tutor**:
-The AI conversation partner, a native Spanish speaker persona (currently "Lucía") who talks with the **Learner** at their **Level**.
+The AI conversation partner, a native Spanish speaker persona ("Lucía", or "Carmen" for the news) who talks with the **Learner** at their **Level**.
 _Avoid_: Bot, assistant, AI, teacher
 
 ## Session
@@ -21,6 +21,10 @@ _Avoid_: Lesson, chat
 **Topic**:
 The subject a **Session** is about, such as food or travel. Chosen from a list or typed by the **Learner** at the start.
 _Avoid_: Theme, scenario (a **Scenario** is a different, later concept)
+
+**Story**:
+One current news item, with a headline, a short summary and a link, that a news **Session** is about.
+_Avoid_: Article (the **Tutor** never sees the full text)
 
 **Level**:
 The CEFR level the **Tutor** speaks at, from A1 to C1. The **Learner** can change it at any time.
