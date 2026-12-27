@@ -7,6 +7,11 @@ async function call<T>(path: string, init: RequestInit): Promise<WithUsage<T>> {
 	} catch {
 		throw new Error("Network error. Check your connection and try again.");
 	}
+	if (res.status === 401) {
+		// The login ran out. Retrying can't work, so log in again; the Session is kept in sessionStorage.
+		window.location.assign("/auth/login");
+		throw new Error("You're logged out. Taking you to the login page…");
+	}
 	const body = (await res.json().catch(() => null)) as (WithUsage<T> & { error?: string }) | null;
 	if (!res.ok || !body || body.error) {
 		throw new Error(body?.error ?? `Request failed (${res.status})`);

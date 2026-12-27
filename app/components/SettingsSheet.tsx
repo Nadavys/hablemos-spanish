@@ -12,6 +12,7 @@ export function SettingsSheet({
 	update,
 	defaultModel,
 	transcribeModel,
+	canLogOut,
 	onClose,
 }: {
 	open: boolean;
@@ -19,6 +20,7 @@ export function SettingsSheet({
 	update: (patch: Partial<Settings>) => void;
 	defaultModel: string;
 	transcribeModel: string;
+	canLogOut: boolean;
 	onClose: () => void;
 }) {
 	const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -128,6 +130,12 @@ export function SettingsSheet({
 						<br />
 						Voice: {settings.voice === "browser" ? "this device" : SPEECH_MODEL}
 					</p>
+
+					{canLogOut && (
+						<a href="/auth/logout" className="self-start text-sm text-stone-500 underline">
+							Log out
+						</a>
+					)}
 				</div>
 			</div>
 		</div>

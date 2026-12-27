@@ -33,13 +33,6 @@ export function usePractice(opts: TutorOptions & { tokenCap: number }) {
 		saveSession(next);
 	}, []);
 
-	// Restore after a reload (iOS discards background tabs).
-	useEffect(() => {
-		const saved = loadSession();
-		if (saved) commit(saved);
-		setRestored(true);
-	}, [commit]);
-
 	const requestTutor = useCallback(
 		async (base: Session) => {
 			const mine = epoch.current;
@@ -64,6 +57,20 @@ export function usePractice(opts: TutorOptions & { tokenCap: number }) {
 		},
 		[commit],
 	);
+
+	// Restore after a reload (iOS discards background tabs) or a new login.
+	useEffect(() => {
+		const saved = loadSession();
+		if (saved) {
+			commit(saved);
+			// The page went away before the Tutor replied, so ask again.
+			if (!saved.recap && saved.turns.at(-1)?.role !== "tutor") {
+				epoch.current++;
+				void requestTutor(saved);
+			}
+		}
+		setRestored(true);
+	}, [commit, requestTutor]);
 
 	const start = useCallback(
 		(topicId: TopicId, story?: NewsStory) => {

@@ -36,6 +36,8 @@ export default async function handleRequest(
 	}
 
 	responseHeaders.set("Content-Type", "text/html");
+	// A cached page would skip the login check and look logged in after the login ran out.
+	responseHeaders.set("Cache-Control", "no-store");
 	return new Response(body, {
 		headers: responseHeaders,
 		status: responseStatusCode,

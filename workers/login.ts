@@ -6,6 +6,7 @@
 
 export const CALLBACK_PATH = "/auth/callback";
 const LOGIN_PATH = "/auth/login";
+const LOGOUT_PATH = "/auth/logout";
 const SESSION_COOKIE = "spanish_session";
 const OAUTH_COOKIE = "spanish_oauth";
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
@@ -48,15 +49,20 @@ export async function checkLogin(request: Request, env: Env): Promise<Response |
 
 	const url = new URL(request.url);
 	if (url.pathname === LOGIN_PATH) return startLogin(url, env);
+	if (url.pathname === LOGOUT_PATH) return logout(url);
 	if (url.pathname === CALLBACK_PATH) return finishLogin(request, url, env, allowed);
 
-	const session = await unsign(readCookie(request, SESSION_COOKIE), env.SESSION_SECRET);
-	if (session?.kind === "session" && allowed.includes(session.email)) return null;
+	if (await isLoggedIn(request, env, allowed)) return null;
 
 	if (request.method === "GET" && request.headers.get("Accept")?.includes("text/html")) {
 		return redirect(LOGIN_PATH);
 	}
 	return Response.json({ error: "You're logged out. Reload the page to log in." }, { status: 401 });
+}
+
+async function isLoggedIn(request: Request, env: Env, allowed: string[]): Promise<boolean> {
+	const session = await unsign(readCookie(request, SESSION_COOKIE), env.SESSION_SECRET);
+	return session?.kind === "session" && allowed.includes(session.email);
 }
 
 async function startLogin(url: URL, env: Env): Promise<Response> {
@@ -73,12 +79,26 @@ async function startLogin(url: URL, env: Env): Promise<Response> {
 		state,
 		nonce,
 	}).toString();
-	return redirect(google.toString(), [setCookie(url, OAUTH_COOKIE, cookie, OAUTH_SECONDS)]);
+	return redirect(google.toString(), [
+		// Start clean, so an old session can't get in the way of the new one.
+		setCookie(url, SESSION_COOKIE, "", 0),
+		setCookie(url, OAUTH_COOKIE, cookie, OAUTH_SECONDS),
+	]);
+}
+
+/** Removes both login cookies, whatever state they are in. */
+function logout(url: URL): Response {
+	return page(200, "You're logged out.", "Log in", [
+		setCookie(url, SESSION_COOKIE, "", 0),
+		setCookie(url, OAUTH_COOKIE, "", 0),
+	]);
 }
 
 async function finishLogin(request: Request, url: URL, env: Env, allowed: string[]): Promise<Response> {
 	const pending = await unsign(readCookie(request, OAUTH_COOKIE), env.SESSION_SECRET);
 	if (pending?.kind !== "oauth" || url.searchParams.get("state") !== pending.state) {
+		// An old callback tab that was reloaded, or a login already finished in another tab.
+		if (await isLoggedIn(request, env, allowed)) return redirect("/");
 		return failed(400, "This login expired or didn't start here.");
 	}
 	const code = url.searchParams.get("code");
@@ -129,9 +149,15 @@ function allowedEmails(env: Env): string[] {
 }
 
 function failed(status: number, message: string): Response {
+	return page(status, message, "Try again");
+}
+
+function page(status: number, message: string, linkText: string, cookies: string[] = []): Response {
+	const headers = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+	for (const cookie of cookies) headers.append("Set-Cookie", cookie);
 	return new Response(
-		`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Login</title><body style="font-family:system-ui;padding:2rem"><p>${message}</p><p><a href="${LOGIN_PATH}">Try again</a></p></body></html>`,
-		{ status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
+		`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Login</title><body style="font-family:system-ui;padding:2rem"><p>${message}</p><p><a href="${LOGIN_PATH}">${linkText}</a></p></body></html>`,
+		{ status, headers },
 	);
 }
 

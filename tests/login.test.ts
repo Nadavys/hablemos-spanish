@@ -98,6 +98,23 @@ describe("Google login", () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
+	it("clears any old token on logout and when a new login starts", async () => {
+		const out = (await checkLogin(get("/auth/logout", "spanish_session=broken"), env()))!;
+		expect(out.status).toBe(200);
+		for (const name of ["spanish_session", "spanish_oauth"]) {
+			expect(out.headers.getSetCookie().find((c) => c.startsWith(`${name}=;`))).toContain("Max-Age=0");
+		}
+		const { res } = await start();
+		expect(res.headers.getSetCookie().find((c) => c.startsWith("spanish_session=;"))).toContain("Max-Age=0");
+	});
+
+	it("sends a stale callback home when already logged in", async () => {
+		const { session } = await finish();
+		const stale = "/auth/callback?code=used&state=old";
+		expect((await checkLogin(get(stale, session), env()))?.headers.get("Location")).toBe("/");
+		expect((await checkLogin(get(stale), env()))?.status).toBe(400);
+	});
+
 	it("rejects tampered, expired, re-keyed and wrong-kind session cookies", async () => {
 		const { session } = await finish();
 		const [body, mac] = session.split("=")[1].split(".");

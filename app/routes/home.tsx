@@ -16,13 +16,17 @@ export function meta(_: Route.MetaArgs) {
 	return [{ title: "Hablemos · Spanish practice" }];
 }
 
-export function loader({ context }: Route.LoaderArgs) {
+export function loader({ context, request }: Route.LoaderArgs) {
 	const env = context.cloudflare.env;
 	const cap = Number(env.SESSION_TOKEN_CAP);
 	return {
 		tokenCap: Number.isFinite(cap) && cap > 0 ? cap : 60000,
 		defaultModel: env.CHAT_MODEL,
 		transcribeModel: env.TRANSCRIBE_MODEL,
+		// Login is skipped on LAN addresses in dev, so there is nothing to log out of there.
+		canLogOut:
+			Boolean(env.GOOGLE_CLIENT_ID) &&
+			(!import.meta.env.DEV || new URL(request.url).hostname === "localhost"),
 	};
 }
 
@@ -71,6 +75,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 			update={updateSettings}
 			defaultModel={loaderData.defaultModel}
 			transcribeModel={loaderData.transcribeModel}
+			canLogOut={loaderData.canLogOut}
 			onClose={() => setSettingsOpen(false)}
 		/>
 	);
