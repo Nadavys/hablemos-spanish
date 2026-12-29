@@ -1,4 +1,4 @@
-import type { Hint, HistoryItem, Level, NewsStory, Recap, ReplyLength, TopicId, TutorReply, WithUsage, ErrorNote } from "./domain";
+import type { HeadlineGlosses, Hint, HistoryItem, Level, NewsStory, Recap, ReplyLength, TopicId, TutorReply, WithUsage, ErrorNote } from "./domain";
 
 /** The login ran out. Retrying can't work, so log in again; the Session and draft are kept in this tab. */
 export function goToLogin(): void {
@@ -40,6 +40,7 @@ export interface TutorOptions {
 
 export const api = {
 	news: () => call<NewsStory[]>("/api/news", {}),
+	newsGloss: () => call<HeadlineGlosses>("/api/news-gloss", {}),
 	turn: (
 		{ model, level, replyLength }: TutorOptions,
 		topicId: TopicId,

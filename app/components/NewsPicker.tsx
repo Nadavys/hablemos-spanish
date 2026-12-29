@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { api } from "~/lib/api";
-import { NEWS_TOPIC, NEWS_TUTOR_NAME, type NewsStory } from "~/lib/domain";
+import { NEWS_TOPIC, NEWS_TUTOR_NAME, type HeadlineGlosses, type NewsStory } from "~/lib/domain";
 
 const PAGE = 5;
 
@@ -11,14 +11,28 @@ export function NewsPicker({ onPick }: { onPick: (story: NewsStory) => void }) {
 	const [shown, setShown] = useState(PAGE);
 	const [error, setError] = useState<string | null>(null);
 
+	const [glosses, setGlosses] = useState<HeadlineGlosses | null>(null);
+	const [glossFailed, setGlossFailed] = useState(false);
+
+	/** The headlines are usable without their English, so a failure here never hides them. */
+	const loadGlosses = useCallback(async () => {
+		setGlossFailed(false);
+		try {
+			setGlosses((await api.newsGloss()).data);
+		} catch {
+			setGlossFailed(true);
+		}
+	}, []);
+
 	const load = useCallback(async () => {
 		setError(null);
 		try {
 			setStories((await api.news()).data);
+			void loadGlosses();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : String(e));
 		}
-	}, []);
+	}, [loadGlosses]);
 
 	const toggle = () => {
 		setOpen(!open);
@@ -46,6 +60,14 @@ export function NewsPicker({ onPick }: { onPick: (story: NewsStory) => void }) {
 						<p className="animate-pulse px-5 py-4 text-sm text-stone-500">Loading headlines…</p>
 					) : (
 						<>
+							{glossFailed && (
+								<p role="alert" className="px-5 pt-3 text-sm text-stone-500 dark:text-stone-400">
+									Couldn't load the English.{" "}
+									<button type="button" onClick={() => void loadGlosses()} className="font-medium underline">
+										Try again
+									</button>
+								</p>
+							)}
 							<ul className="divide-y divide-stone-200 dark:divide-stone-800">
 								{stories.slice(0, shown).map((s) => (
 									<li key={s.link}>
@@ -54,7 +76,19 @@ export function NewsPicker({ onPick }: { onPick: (story: NewsStory) => void }) {
 											onClick={() => onPick(s)}
 											className="w-full px-5 py-3 text-left hover:bg-stone-50 dark:hover:bg-stone-800"
 										>
-											{s.title}
+											<span className="block">{s.title}</span>
+											{glosses?.[s.title] ? (
+												<span className="mt-0.5 block text-sm text-stone-500 dark:text-stone-400">
+													{glosses[s.title]}
+												</span>
+											) : (
+												!glosses &&
+												!glossFailed && (
+													<span className="mt-0.5 block animate-pulse text-sm text-stone-400 dark:text-stone-500">
+														Translating…
+													</span>
+												)
+											)}
 										</button>
 									</li>
 								))}

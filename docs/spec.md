@@ -26,7 +26,7 @@ The **Learner** picks a **Topic**, and the **Tutor** talks with them in Spanish 
 | Latency | No streaming in v1: wait for the full reply, then speak it. Measure first. |
 | Cost | **Session budget** of 60,000 tokens (`SESSION_TOKEN_CAP`), counted and shown in the browser. Monthly caps are set on the OpenRouter key itself. |
 | Topics | Food and restaurants, travel, work, weekend plans, hobbies, or anything the Learner types (up to 120 characters, any language). |
-| News | "Las noticias de hoy" lists current stories from the BBC News Mundo RSS feed, cached for 15 minutes. The Learner picks a **Story** and talks about it with Carmen. She gets only its headline and summary, must not add facts, and the Conversation links to the article. The browser sends the Story with every turn, since the server keeps nothing. |
+| News | "Las noticias de hoy" lists current stories from the BBC News Mundo RSS feed, cached for 15 minutes. Each headline has its English underneath, at every Level: the chat model translates the whole list in one request after the Spanish is shown, also cached for 15 minutes. The Learner picks a **Story** and talks about it with Carmen. She gets only its headline and summary, must not add facts, and the Conversation links to the article. The browser sends the Story with every turn, since the server keeps nothing. |
 
 ## Session flow
 

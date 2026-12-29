@@ -1,5 +1,6 @@
-import type { NewsStory } from "./domain";
-import { UpstreamError } from "./openrouter.server";
+import type { HeadlineGlosses, NewsStory, WithUsage } from "./domain";
+import { chatJson, UpstreamError } from "./openrouter.server";
+import { HEADLINE_GLOSS_SCHEMA, headlineGlossPrompt } from "./prompts.server";
 
 const FEED_URL = "https://feeds.bbci.co.uk/mundo/rss.xml";
 const FEED_TTL_SECONDS = 15 * 60; // the feed's own <ttl>
@@ -51,4 +52,38 @@ export async function fetchStories(): Promise<NewsStory[]> {
 	}
 	if (stories.length === 0) throw new UpstreamError("Couldn't load the news. Try again in a moment.", 502);
 	return stories;
+}
+
+/** Translates all the headlines in one request, and keeps the result as long as the feed itself. */
+export async function glossHeadlines(
+	env: Env,
+	titles: string[],
+	waitUntil: (work: Promise<unknown>) => void,
+): Promise<WithUsage<HeadlineGlosses>> {
+	const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(titles)));
+	const id = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+	const key = `https://news-gloss.internal/${id}`;
+	const cache = await caches.open("news-gloss");
+	const cached = await cache.match(key);
+	if (cached) return { data: (await cached.json()) as HeadlineGlosses, tokens: 0 };
+
+	const { data, tokens } = await chatJson<{ headlines?: { n: number; en: string }[] }>(env, {
+		model: env.CHAT_MODEL,
+		messages: [{ role: "user", content: headlineGlossPrompt(titles) }],
+		schemaName: "headline_gloss",
+		schema: HEADLINE_GLOSS_SCHEMA,
+		maxTokens: 4000,
+		temperature: 0.2,
+	});
+	const glosses: HeadlineGlosses = {};
+	for (const { n, en } of data.headlines ?? []) {
+		if (titles[n] && en?.trim()) glosses[titles[n]] = en.trim();
+	}
+	if (titles.some((t) => !glosses[t])) {
+		console.error("Some headlines were not translated");
+		throw new UpstreamError("Couldn't translate the headlines.", 502);
+	}
+	const headers = { "Cache-Control": `max-age=${FEED_TTL_SECONDS}` };
+	waitUntil(cache.put(key, Response.json(glosses, { headers })));
+	return { data: glosses, tokens };
 }

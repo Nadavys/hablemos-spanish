@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { findTopic } from "~/lib/domain";
 import { BadRequest, newsStory } from "~/lib/http.server";
-import { fetchStories, parseFeed } from "~/lib/news.server";
+import { fetchStories, glossHeadlines, parseFeed } from "~/lib/news.server";
 import { tutorSystemPrompt } from "~/lib/prompts.server";
 
 const item = (title: string, description: string, link = "https://www.bbc.com/mundo/a?x=1&amp;y=2") =>
@@ -30,6 +30,42 @@ describe("news feed", () => {
 		await expect(fetchStories()).rejects.toMatchObject({ status: 502 });
 		vi.stubGlobal("fetch", async () => new Response("<rss/>"));
 		await expect(fetchStories()).rejects.toMatchObject({ status: 502 });
+	});
+});
+
+describe("headline translations", () => {
+	const env = { OPENROUTER_API_KEY: "k", CHAT_MODEL: "m" } as unknown as Env;
+
+	function stubModel(headlines: { n: number; en: string }[]) {
+		const store = new Map<string, Response>();
+		const put = vi.fn(async (key: string, res: Response) => void store.set(key, res));
+		const cache = { match: async (key: string) => store.get(key)?.clone(), put };
+		vi.stubGlobal("caches", { open: async () => cache });
+		const model = vi.fn(async () =>
+			Response.json({
+				choices: [{ message: { content: JSON.stringify({ headlines }) } }],
+				usage: { total_tokens: 9 },
+			}),
+		);
+		vi.stubGlobal("fetch", model);
+		return { model, put };
+	}
+
+	it("matches by number and translates the same list only once", async () => {
+		const { model } = stubModel([{ n: 1, en: "Two" }, { n: 0, en: "One" }]);
+		const work: Promise<unknown>[] = [];
+		const gloss = () => glossHeadlines(env, ["Uno", "Dos"], (w) => work.push(w));
+		expect(await gloss()).toEqual({ data: { Uno: "One", Dos: "Two" }, tokens: 9 });
+		await Promise.all(work);
+		expect(await gloss()).toEqual({ data: { Uno: "One", Dos: "Two" }, tokens: 0 });
+		expect(model).toHaveBeenCalledTimes(1);
+	});
+
+	it("reports an incomplete translation and does not keep it", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const { put } = stubModel([{ n: 0, en: "One" }]);
+		await expect(glossHeadlines(env, ["Uno", "Dos"], () => {})).rejects.toMatchObject({ status: 502 });
+		expect(put).not.toHaveBeenCalled();
 	});
 });
 

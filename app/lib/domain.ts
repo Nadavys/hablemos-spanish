@@ -46,6 +46,9 @@ export interface NewsStory {
 	link: string;
 }
 
+/** English renderings of headlines, keyed by the Spanish headline. */
+export type HeadlineGlosses = Record<string, string>;
+
 export const NEWS_TUTOR_NAME = "Carmen";
 
 export function tutorName(topicId: TopicId): string {

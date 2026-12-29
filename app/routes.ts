@@ -8,4 +8,5 @@ export default [
 	route("api/hint", "routes/api.hint.ts"),
 	route("api/recap", "routes/api.recap.ts"),
 	route("api/news", "routes/api.news.ts"),
+	route("api/news-gloss", "routes/api.news-gloss.ts"),
 ] satisfies RouteConfig;
