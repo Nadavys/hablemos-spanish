@@ -64,8 +64,19 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 		bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
 	}, [turnCount, practice.busy]);
 
+	// Shown on the topic picker and above the text box.
 	const replyControls = (
-		<ReplyControls level={settings.level} replyLength={settings.replyLength} update={updateSettings} />
+		<div className="flex flex-col gap-1">
+			<ReplyControls level={settings.level} replyLength={settings.replyLength} update={updateSettings} />
+			<a
+				href="https://translate.google.com/?sl=en&tl=es&op=translate"
+				target="_blank"
+				rel="noreferrer"
+				className="self-end py-1 text-sm text-stone-500 underline dark:text-stone-400"
+			>
+				Google Translate ↗
+			</a>
+		</div>
 	);
 
 	const settingsSheet = (
